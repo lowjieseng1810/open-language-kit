@@ -1,0 +1,32 @@
+{
+  "1": {
+    "title": "Greetings",
+    "steps": [
+      {
+        "type": "vocabulary",
+        "label": "Word",
+        "title": "Hello",
+        "instruction": "Remember this demo word.",
+        "word": "haila",
+        "meaning": "hello",
+        "example": "Haila, taren.",
+        "exampleMeaning": "Hello, friend.",
+        "hint": "A simple greeting.",
+        "buttonText": "Continue"
+      },
+      {
+        "type": "quiz",
+        "label": "Check",
+        "title": "What does haila mean?",
+        "instruction": "Choose the meaning.",
+        "question": "haila",
+        "options": ["hello", "water", "goodbye"],
+        "correctIndex": 0,
+        "hint": "The only vocabulary item in this short pack.",
+        "correctFeedback": "Correct.",
+        "wrongFeedback": "haila means hello in this demo pack.",
+        "continueText": "Finish"
+      }
+    ]
+  }
+}

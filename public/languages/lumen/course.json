@@ -1,0 +1,123 @@
+{
+  "1": {
+    "title": "First meeting",
+    "steps": [
+      {
+        "type": "scene",
+        "label": "Journey 01",
+        "journeyNumber": "A first conversation",
+        "title": "A first meeting",
+        "instruction": "You arrive and someone greets you.",
+        "description": "Work out the meaning, then respond. This pack is invented demo data.",
+        "path": ["Encounter", "Understand", "Respond"],
+        "buttonText": "Begin encounter",
+        "actionHint": "Start when you are ready."
+      },
+      {
+        "type": "discover",
+        "label": "Encounter",
+        "title": "Someone welcomes you",
+        "instruction": "What do you think this expression means?",
+        "speaker": "Someone",
+        "expression": "Sola veni",
+        "options": ["Welcome", "How are you?", "What is your name?"],
+        "correctIndex": 0,
+        "meaning": "Welcome",
+        "context": "A greeting used when someone arrives. DEMO constructed phrase.",
+        "hint": "This line is about arrival, not a name question.",
+        "correctFeedback": "You worked out the welcome.",
+        "wrongFeedback": "The intended meaning is a welcome.",
+        "continueText": "Continue"
+      },
+      {
+        "type": "discover",
+        "label": "The meeting continues",
+        "title": "They ask how you are",
+        "instruction": "What is happening in the conversation?",
+        "speaker": "Someone",
+        "expression": "Kora nai?",
+        "options": ["They are asking how you are.", "They are asking your name.", "They are saying goodbye."],
+        "correctIndex": 0,
+        "meaning": "How are you?",
+        "context": "A wellbeing check. DEMO constructed phrase.",
+        "hint": "After a welcome, speakers often ask how you are.",
+        "correctFeedback": "You followed the conversation.",
+        "wrongFeedback": "They are asking how you are.",
+        "continueText": "Your turn"
+      },
+      {
+        "type": "respond",
+        "label": "Your turn",
+        "title": "Respond",
+        "instruction": "Choose the reply that fits.",
+        "speaker": "Someone",
+        "userLabel": "You",
+        "prompt": "Kora nai?",
+        "promptMeaning": "How are you?",
+        "options": ["Bena", "Sola veni", "Nami ke ..."],
+        "correctIndex": 0,
+        "responseMeaning": "Good / fine",
+        "hint": "Pick the short status reply.",
+        "successMessage": "You completed a first exchange in the demo language.",
+        "correctFeedback": "That reply fits.",
+        "wrongFeedback": "That phrase does not answer how you are.",
+        "continueText": "Continue"
+      }
+    ]
+  },
+  "2": {
+    "title": "Everyday words",
+    "steps": [
+      {
+        "type": "vocabulary",
+        "label": "Word",
+        "title": "Water",
+        "instruction": "Remember this demo word.",
+        "word": "ava",
+        "meaning": "water",
+        "example": "Ava nai bena.",
+        "exampleMeaning": "The water is good.",
+        "hint": "Short word for a basic need.",
+        "buttonText": "Continue"
+      },
+      {
+        "type": "vocabulary",
+        "label": "Word",
+        "title": "Friend",
+        "instruction": "Remember this demo word.",
+        "word": "sora",
+        "meaning": "friend",
+        "example": "Sora nai veni.",
+        "exampleMeaning": "A friend arrives.",
+        "hint": "A person you meet.",
+        "buttonText": "Continue"
+      },
+      {
+        "type": "quiz",
+        "label": "Check",
+        "title": "What does ava mean?",
+        "instruction": "Choose the meaning.",
+        "question": "ava",
+        "options": ["water", "friend", "welcome"],
+        "correctIndex": 0,
+        "hint": "This was the first vocabulary item.",
+        "correctFeedback": "Correct.",
+        "wrongFeedback": "ava means water in this demo pack.",
+        "continueText": "Continue"
+      },
+      {
+        "type": "quiz",
+        "label": "Check",
+        "title": "What does sora mean?",
+        "instruction": "Choose the meaning.",
+        "question": "sora",
+        "options": ["water", "friend", "goodbye"],
+        "correctIndex": 1,
+        "hint": "This was the second vocabulary item.",
+        "correctFeedback": "Correct.",
+        "wrongFeedback": "sora means friend in this demo pack.",
+        "continueText": "Finish"
+      }
+    ]
+  }
+}

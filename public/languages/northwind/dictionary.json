@@ -1,0 +1,7 @@
+{
+  "words": [
+    { "id": "nw-haila", "headword": "haila", "gloss": "hello", "category": "greeting", "example": "Haila, taren.", "notes": "DEMO constructed word." },
+    { "id": "nw-taren", "headword": "taren", "gloss": "friend", "category": "noun", "example": "Taren nai haila.", "notes": "DEMO constructed word." },
+    { "id": "nw-mira", "headword": "mira", "gloss": "sea", "category": "noun", "example": "Mira nai.", "notes": "DEMO constructed word." }
+  ]
+}

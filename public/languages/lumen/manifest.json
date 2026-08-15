@@ -1,0 +1,17 @@
+{
+  "id": "lumen",
+  "displayName": "Lumen",
+  "demo": true,
+  "demoNote": "DEMO DATA: Lumen is a constructed example language for this template. It is not a real language and must not be cited as linguistic fact.",
+  "eyebrow": "Example language pack",
+  "blurb": "A tiny constructed language used to demonstrate Open Language Kit lessons, dictionary, and quizzes.",
+  "region": "Fictional river valley",
+  "family": "Constructed (demo)",
+  "writingSystem": "Latin",
+  "vitality": "Not applicable (demo)",
+  "about": "Replace this pack with your own language files. All words below are invented for the template.",
+  "levels": [
+    { "number": 1, "title": "First meeting" },
+    { "number": 2, "title": "Everyday words" }
+  ]
+}

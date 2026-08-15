@@ -1,0 +1,91 @@
+:root {
+  --green: #173d2e;
+  --muted: rgba(235, 243, 238, 0.72);
+  --border: rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #07141c;
+  color: #e8eef5;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+a { color: #efd77e; }
+
+.kit-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 22px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: rgba(8, 24, 20, 0.72);
+}
+
+.kit-nav nav { display: flex; gap: 14px; flex-wrap: wrap; }
+.kit-brand { color: #fff; font-weight: 750; text-decoration: none; }
+
+.kit-home, .language-page, .level-page { padding: 24px; max-width: 980px; margin: 0 auto; }
+
+.demo-banner {
+  border: 1px solid rgba(239, 215, 126, 0.35);
+  background: rgba(239, 215, 126, 0.08);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.kit-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.kit-card {
+  display: block;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(8, 24, 20, 0.62);
+  border: 1px solid rgba(255,255,255,0.12);
+  text-decoration: none;
+  color: inherit;
+}
+
+.kit-levels { padding-left: 18px; }
+.kit-levels a { color: #fff; }
+.kit-dict { list-style: none; padding: 0; }
+.kit-dict button {
+  width: 100%;
+  text-align: left;
+  background: rgba(255,255,255,0.04);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  cursor: pointer;
+}
+
+.kit-options { display: grid; gap: 8px; }
+.quiz-option {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(217,180,74,0.4);
+  background: rgba(217,180,74,0.12);
+  color: #efd77e;
+  cursor: pointer;
+}
+
+.compare-table { width: 100%; border-collapse: collapse; }
+.compare-table th, .compare-table td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 10px 8px; text-align: left; }
+
+select, input[type="search"] {
+  display: block;
+  margin: 8px 0 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  .kit-nav { flex-direction: column; }
+}

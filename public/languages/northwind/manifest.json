@@ -1,0 +1,14 @@
+{
+  "id": "northwind",
+  "displayName": "Northwind",
+  "demo": true,
+  "demoNote": "DEMO DATA: Northwind is a second constructed pack so comparison works. Not a real language.",
+  "eyebrow": "Example language pack",
+  "blurb": "A second invented pack used to compare two languages in the template.",
+  "region": "Fictional northern coast",
+  "family": "Constructed (demo)",
+  "writingSystem": "Latin",
+  "vitality": "Not applicable (demo)",
+  "about": "Use a second pack when you want side-by-side comparison during development.",
+  "levels": [{ "number": 1, "title": "Greetings" }]
+}

@@ -1,0 +1,14 @@
+{
+  "languages": [
+    {
+      "id": "lumen",
+      "demo": true,
+      "path": "languages/lumen/manifest.json"
+    },
+    {
+      "id": "northwind",
+      "demo": true,
+      "path": "languages/northwind/manifest.json"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "words": [
+    { "id": "lumen-sola-veni", "headword": "Sola veni", "gloss": "Welcome", "category": "greeting", "example": "Sola veni, sora.", "notes": "DEMO constructed phrase." },
+    { "id": "lumen-kora-nai", "headword": "Kora nai?", "gloss": "How are you?", "category": "greeting", "example": "Kora nai, sora?", "notes": "DEMO constructed phrase." },
+    { "id": "lumen-bena", "headword": "Bena", "gloss": "Good / fine", "category": "reply", "example": "Bena.", "notes": "DEMO constructed word." },
+    { "id": "lumen-ava", "headword": "ava", "gloss": "water", "category": "noun", "example": "Ava nai bena.", "notes": "DEMO constructed word." },
+    { "id": "lumen-sora", "headword": "sora", "gloss": "friend", "category": "noun", "example": "Sora nai veni.", "notes": "DEMO constructed word." }
+  ]
+}
