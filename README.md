@@ -2,13 +2,33 @@
 
 A reusable frontend template for building language-learning websites from JSON language packs.
 
-**Live Demo:** https://lowjieseng1810.github.io/open-language-kit/
+It exists so you can ship lessons, a dictionary, quizzes, comparison, and local progress without rebuilding the learning engine. It is for teachers, linguists, and developers who want a starting kit — not a hosted school platform and not a Malaysia-only product.
+
+## Live Demo
+
+https://lowjieseng1810.github.io/open-language-kit/
 
 ## Screenshots
 
-Add product screenshots here when you capture them (`docs/screenshots/`).
+### Overview
 
-It exists so you can ship lessons, a dictionary, quizzes, comparison, and local progress without rebuilding the learning engine. It is for teachers, linguists, and developers who want a starting kit — not a hosted school platform and not a Malaysia-only product.
+![Open Language Kit home](./olk-overview.png)
+
+### Learning experience
+
+![Language packs](./olk-languages.png)
+
+![Practice quiz](./olk-quiz.png)
+
+### Course builder
+
+![Pack editor](./olk-editor.png)
+
+### Language content tools
+
+![Dictionary](./olk-dictionary.png)
+
+![Compare packs](./olk-compare.png)
 
 ## Features
 
