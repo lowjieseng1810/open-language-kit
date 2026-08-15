@@ -6,6 +6,15 @@ import "./vendor/level.js";
 import { ACHIEVEMENT_DEFS } from "./lib/achievements";
 import { loadCatalog, loadCourse, loadDictionary } from "./lib/catalog";
 import {
+  applyTheme,
+  defaultDraft,
+  downloadJson,
+  draftToPack,
+  loadDraft,
+  saveDraft,
+  type PackDraft,
+} from "./lib/editor";
+import {
   completedCount,
   completeLevel,
   loadProgress,
@@ -19,6 +28,8 @@ const app = document.getElementById("app");
 if (!app) {
   throw new Error("#app is missing");
 }
+
+applyTheme(loadDraft().theme);
 
 function parseRoute(): string[] {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -38,22 +49,31 @@ function escapeHtml(value: string): string {
 }
 
 function nav(): string {
+  const here = window.location.hash || "#/";
+  const link = (href: string, label: string) =>
+    `<a href="${href}"${here.startsWith(href) ? ' aria-current="page"' : ""}>${label}</a>`;
   return `
     <header class="kit-nav">
       <a class="kit-brand" href="#/">Open Language Kit</a>
       <nav>
-        <a href="#/languages">Languages</a>
-        <a href="#/dictionary">Dictionary</a>
-        <a href="#/quiz">Quiz</a>
-        <a href="#/compare">Compare</a>
-        <a href="#/progress">Progress</a>
+        ${link("#/languages", "Languages")}
+        ${link("#/dictionary", "Dictionary")}
+        ${link("#/quiz", "Quiz")}
+        ${link("#/compare", "Compare")}
+        ${link("#/progress", "Progress")}
+        ${link("#/editor", "Editor")}
       </nav>
     </header>
   `;
 }
 
 async function render(): Promise<void> {
+  applyTheme(loadDraft().theme);
   const parts = parseRoute();
+  if (parts[0] === "editor") {
+    renderEditor(parts[1] === "preview");
+    return;
+  }
   if (parts[0] === "language" && parts[1]) {
     await renderLanguage(parts[1]);
     return;
@@ -93,11 +113,23 @@ function renderHome(): void {
   app!.innerHTML = `
     ${nav()}
     <main class="kit-home">
-      <p class="language-eyebrow">Reusable learning template</p>
-      <h1>Build a language-learning website from data files</h1>
-      <p>Open Language Kit is a frontend template. Add a JSON language pack to ship lessons, a dictionary, quizzes, comparison, and local progress — without the original Flask app.</p>
-      <p class="demo-banner">Bundled Lumen and Northwind packs are invented DEMO data, not real languages.</p>
-      <a class="primary-language-button" href="#/languages">Choose a language</a>
+      <div class="kit-home-grid">
+        <div>
+          <p class="page-kicker">Reusable learning template</p>
+          <h1>Build a language-learning website from data files</h1>
+          <p>Open Language Kit is a frontend framework. Add a JSON language pack to ship lessons, a dictionary, quizzes, comparison, and local progress — without Flask or a database.</p>
+          <p class="demo-banner">Lumen and Northwind are invented DEMO packs, not real languages.</p>
+          <div class="kit-actions">
+            <a class="kit-btn" href="#/languages">Explore languages</a>
+            <a class="kit-btn ghost" href="#/editor">Open pack editor</a>
+          </div>
+        </div>
+        <aside class="kit-home-aside">
+          <p class="page-kicker">For authors</p>
+          <h2>Create your own site</h2>
+          <p>Use the browser editor to draft metadata, a lesson, media placeholders, and a theme. Export JSON — this page cannot write into your git repo.</p>
+        </aside>
+      </div>
     </main>
   `;
 }
@@ -106,18 +138,23 @@ async function renderLanguages(): Promise<void> {
   const languages = await loadCatalog();
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
-      <h1>Languages</h1>
-      <p>Each folder under <code>public/languages/</code> is one pack. Replace the demo packs with your own.</p>
-      <div class="kit-cards">
+    <main class="page-shell">
+      <p class="page-kicker">Discovery</p>
+      <h1>Language packs</h1>
+      <p>Each folder under <code>public/languages/</code> is one pack. Replace the demos with your own.</p>
+      <div class="discover-grid">
         ${languages
           .map(
             (lang) => `
-          <a class="kit-card" href="#/language/${encodeURIComponent(lang.id)}">
-            <span class="language-eyebrow">${escapeHtml(lang.eyebrow || "Language")}</span>
+          <a class="discover-card" href="#/language/${encodeURIComponent(lang.id)}">
+            <span class="page-kicker">${escapeHtml(lang.eyebrow || "Language")}</span>
             <h2>${escapeHtml(lang.displayName)}</h2>
             <p>${escapeHtml(lang.blurb || "")}</p>
-            ${lang.demo ? "<small>Demo pack</small>" : ""}
+            <div class="discover-meta">
+              <span class="chip">${escapeHtml(lang.region || "Region TBD")}</span>
+              <span class="chip">${lang.levels.length} levels</span>
+              ${lang.demo ? '<span class="chip">Demo</span>' : ""}
+            </div>
           </a>`
           )
           .join("")}
@@ -130,14 +167,14 @@ async function renderLanguage(id: string): Promise<void> {
   const languages = await loadCatalog();
   const lang = languages.find((item) => item.id === id);
   if (!lang) {
-    app!.innerHTML = `${nav()}<p>Unknown language pack.</p>`;
+    app!.innerHTML = `${nav()}<main class="page-shell"><p class="empty">Unknown language pack.</p></main>`;
     return;
   }
   const progress = loadProgress();
   const done = completedCount(progress, id);
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
+    <main class="language-page page-shell">
       <a class="back-link" href="#/languages">← All languages</a>
       <section class="language-hero">
         <div class="language-hero-content">
@@ -167,14 +204,15 @@ async function renderLearn(id: string): Promise<void> {
   const languages = await loadCatalog();
   const lang = languages.find((item) => item.id === id);
   if (!lang) {
-    app!.innerHTML = `${nav()}<p>Unknown language pack.</p>`;
+    app!.innerHTML = `${nav()}<main class="page-shell"><p class="empty">Unknown language pack.</p></main>`;
     return;
   }
   const progress = loadProgress();
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
+    <main class="page-shell">
       <a class="back-link" href="#/language/${encodeURIComponent(id)}">← ${escapeHtml(lang.displayName)}</a>
+      <p class="page-kicker">Learning path</p>
       <h1>Learn ${escapeHtml(lang.displayName)}</h1>
       <p>Complete each level. Progress is stored in this browser only.</p>
       <ol class="kit-levels">
@@ -196,14 +234,14 @@ async function renderLevel(id: string, levelNum: number): Promise<void> {
   const course = await loadCourse(id);
   const level = course[String(levelNum)];
   if (!lang || !level) {
-    app!.innerHTML = `${nav()}<p>Unknown level.</p>`;
+    app!.innerHTML = `${nav()}<main class="page-shell"><p class="empty">Unknown level.</p></main>`;
     return;
   }
   const progress = loadProgress();
   const saved = progress.levels[`${id}:${levelNum}`];
   app!.innerHTML = `
     ${nav()}
-    <main class="level-page" id="lesson-config">
+    <main class="level-page lesson-immersive" id="lesson-config">
       <div class="level-topbar">
         <a class="level-back-link" href="#/learn/${encodeURIComponent(id)}">← Back to ${escapeHtml(lang.displayName)}</a>
         <div class="level-progress-wrap" aria-label="Level progress">
@@ -261,26 +299,41 @@ async function renderDictionary(selectedId?: string): Promise<void> {
   const words = id ? await loadDictionary(id) : [];
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
+    <main class="page-shell">
+      <p class="page-kicker">Lookup</p>
       <h1>Dictionary</h1>
-      <p>Search headwords in the selected pack. Demo packs are constructed.</p>
-      <label>Language
-        <select id="dict-lang">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select>
-      </label>
-      <input id="dict-q" type="search" placeholder="Search words" />
-      <ul class="kit-dict" id="dict-list"></ul>
+      <div class="dict-layout">
+        <section class="dict-search">
+          <label>Language
+            <select id="dict-lang">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select>
+          </label>
+          <input id="dict-q" type="search" placeholder="Search headwords or meanings" aria-label="Search dictionary" />
+          <ul class="kit-dict" id="dict-list"></ul>
+          <p class="empty" id="dict-empty" hidden>No matching entries.</p>
+        </section>
+        <article class="dict-entry" id="dict-entry">
+          <p class="empty">Select a word to read its gloss, example, and notes.</p>
+        </article>
+      </div>
     </main>
   `;
   const list = document.getElementById("dict-list")!;
+  const empty = document.getElementById("dict-empty")!;
+  const entry = document.getElementById("dict-entry")!;
   const query = document.getElementById("dict-q") as HTMLInputElement;
   const select = document.getElementById("dict-lang") as HTMLSelectElement;
   const paint = (rows: DictionaryWord[]) => {
+    empty.hidden = rows.length > 0;
     list.innerHTML = rows
       .map(
         (word) =>
-          `<li><button type="button" data-id="${escapeHtml(word.id)}"><strong>${escapeHtml(word.headword)}</strong> — ${escapeHtml(word.gloss)}</button></li>`
+          `<li><button type="button" data-id="${escapeHtml(word.id)}"><strong>${escapeHtml(word.headword)}</strong><br><span>${escapeHtml(word.gloss)}</span></button></li>`
       )
       .join("");
+  };
+  const show = (word: DictionaryWord) => {
+    recordDictionaryLookup();
+    entry.innerHTML = `<p class="page-kicker">${escapeHtml(word.category || "Entry")}</p><h2>${escapeHtml(word.headword)}</h2><p>${escapeHtml(word.gloss)}</p>${word.example ? `<p><em>${escapeHtml(word.example)}</em></p>` : ""}${word.notes ? `<p>${escapeHtml(word.notes)}</p>` : ""}`;
   };
   paint(words);
   query.addEventListener("input", () => {
@@ -290,8 +343,14 @@ async function renderDictionary(selectedId?: string): Promise<void> {
   select.addEventListener("change", () => go(`/dictionary/${select.value}`));
   list.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest("button");
-    if (button) {
-      recordDictionaryLookup();
+    if (!button) {
+      return;
+    }
+    list.querySelectorAll("button").forEach((el) => el.classList.remove("is-active"));
+    button.classList.add("is-active");
+    const word = words.find((item) => item.id === button.getAttribute("data-id"));
+    if (word) {
+      show(word);
     }
   });
 }
@@ -300,78 +359,97 @@ async function renderQuiz(selectedId?: string): Promise<void> {
   const languages = await loadCatalog();
   const id = selectedId || languages[0]?.id;
   const words = id ? await loadDictionary(id) : [];
-  const pool = words.filter((word) => word.headword && word.gloss);
-  const item = pool[Math.floor(Math.random() * Math.max(pool.length, 1))];
-  const distractors = pool.filter((word) => word.id !== item?.id).slice(0, 2);
-  const options = item ? shuffle([item.gloss, ...distractors.map((word) => word.gloss)]) : [];
+  const pool = words.filter((word) => word.headword && word.gloss).slice(0, 5);
+  let index = 0;
+  let score = 0;
+  const paintQuestion = () => {
+    const item = pool[index];
+    if (!item) {
+      app!.querySelector(".quiz-stage")!.innerHTML = `<h2>Session complete</h2><p>You answered ${score} of ${pool.length} correctly. Progress is local only.</p><button class="kit-btn" id="quiz-again">Try again</button>`;
+      document.getElementById("quiz-again")?.addEventListener("click", () => go(`/quiz/${id}`));
+      return;
+    }
+    const distractors = pool.filter((word) => word.id !== item.id).slice(0, 2);
+    const options = shuffle([item.gloss, ...distractors.map((word) => word.gloss)]);
+    const pct = Math.round((index / Math.max(pool.length, 1)) * 100);
+    document.getElementById("quiz-body")!.innerHTML = `
+      <p class="page-kicker">Question ${index + 1} of ${pool.length}</p>
+      <div class="quiz-progress" aria-label="Quiz progress"><span style="width:${pct}%"></span></div>
+      <h2>What does “${escapeHtml(item.headword)}” mean?</h2>
+      <div class="kit-options">${options.map((opt) => `<button type="button" class="quiz-option" data-value="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join("")}</div>
+      <p id="quiz-feedback" class="feedback-box"></p>
+    `;
+    document.querySelectorAll(".quiz-option").forEach((button) => {
+      button.addEventListener("click", () => {
+        const choice = (button as HTMLButtonElement).dataset.value;
+        const feedback = document.getElementById("quiz-feedback")!;
+        document.querySelectorAll(".quiz-option").forEach((el) => ((el as HTMLButtonElement).disabled = true));
+        if (choice === item.gloss) {
+          button.classList.add("is-right");
+          feedback.textContent = "Correct.";
+          score += 1;
+          recordQuizPass();
+        } else {
+          button.classList.add("is-wrong");
+          feedback.textContent = `The intended meaning is ${item.gloss}.`;
+        }
+        window.setTimeout(() => {
+          index += 1;
+          paintQuestion();
+        }, 700);
+      });
+    });
+  };
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
-      <h1>Practice quiz</h1>
-      <p>Multiple-choice meaning checks generated from dictionary JSON. Not a live exam backend.</p>
+    <main class="page-shell">
+      <p class="page-kicker">Practice</p>
+      <h1>Quiz</h1>
       <label>Language
         <select id="quiz-lang">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select>
       </label>
-      ${
-        item
-          ? `<div class="learning-card"><h2>What does “${escapeHtml(item.headword)}” mean?</h2>
-        <div class="kit-options">${options.map((opt) => `<button type="button" class="quiz-option" data-value="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join("")}</div>
-        <p id="quiz-feedback" class="feedback-box"></p></div>`
-          : "<p>No dictionary words in this pack.</p>"
-      }
+      <section class="quiz-stage">${pool.length ? '<div id="quiz-body"></div>' : '<p class="empty">No dictionary words in this pack.</p>'}</section>
     </main>
   `;
   document.getElementById("quiz-lang")?.addEventListener("change", (event) => {
     go(`/quiz/${(event.target as HTMLSelectElement).value}`);
   });
-  app!.querySelectorAll(".quiz-option").forEach((button) => {
-    button.addEventListener("click", () => {
-      const choice = (button as HTMLButtonElement).dataset.value;
-      const feedback = document.getElementById("quiz-feedback")!;
-      if (choice === item?.gloss) {
-        feedback.textContent = "Correct.";
-        recordQuizPass();
-      } else {
-        feedback.textContent = `The intended meaning is ${item?.gloss}.`;
-      }
-    });
-  });
+  if (pool.length) {
+    paintQuestion();
+  }
 }
 
 async function renderCompare(): Promise<void> {
   const languages = await loadCatalog();
-  const paint = (a: LanguageManifest, b: LanguageManifest) => `
-    ${nav()}
-    <main class="language-page compare-page">
-      <h1>Compare languages</h1>
-      <p>Side-by-side metadata from each pack. Generalized from the original compare page.</p>
-      <form class="compare-controls-form" id="compare-form">
-        <label>Language A <select id="compare-a">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === a.id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select></label>
-        <label>Language B <select id="compare-b">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === b.id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select></label>
-      </form>
-      <table class="compare-table" id="compare-table">
-        <tr><th></th><th>${escapeHtml(a.displayName)}</th><th>${escapeHtml(b.displayName)}</th></tr>
-        <tr><th>Region</th><td>${escapeHtml(a.region || "—")}</td><td>${escapeHtml(b.region || "—")}</td></tr>
-        <tr><th>Family</th><td>${escapeHtml(a.family || "—")}</td><td>${escapeHtml(b.family || "—")}</td></tr>
-        <tr><th>Writing</th><td>${escapeHtml(a.writingSystem || "—")}</td><td>${escapeHtml(b.writingSystem || "—")}</td></tr>
-        <tr><th>Levels</th><td>${a.levels.length}</td><td>${b.levels.length}</td></tr>
-      </table>
-    </main>
-  `;
   const first = languages[0];
   const second = languages[1] || languages[0];
   if (!first || !second) {
-    app!.innerHTML = `${nav()}<p>Add at least one language pack.</p>`;
+    app!.innerHTML = `${nav()}<main class="page-shell"><p class="empty">Add at least one language pack.</p></main>`;
     return;
   }
+  const paint = (a: LanguageManifest, b: LanguageManifest) => `
+    ${nav()}
+    <main class="page-shell">
+      <p class="page-kicker">Side by side</p>
+      <h1>Compare packs</h1>
+      <div class="compare-controls">
+        <label>Language A <select id="compare-a">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === a.id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select></label>
+        <label>Language B <select id="compare-b">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === b.id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select></label>
+      </div>
+      <div class="compare-board">
+        <article class="compare-col a"><h2>${escapeHtml(a.displayName)}</h2><p>${escapeHtml(a.region || "—")}</p><p>${escapeHtml(a.family || "—")}</p><p>${escapeHtml(a.writingSystem || "—")}</p><p>${a.levels.length} levels</p></article>
+        <article class="compare-col b"><h2>${escapeHtml(b.displayName)}</h2><p>${escapeHtml(b.region || "—")}</p><p>${escapeHtml(b.family || "—")}</p><p>${escapeHtml(b.writingSystem || "—")}</p><p>${b.levels.length} levels</p></article>
+      </div>
+    </main>
+  `;
   app!.innerHTML = paint(first, second);
-  const refresh = () => {
-    const a = languages.find((lang) => lang.id === (document.getElementById("compare-a") as HTMLSelectElement).value)!;
-    const b = languages.find((lang) => lang.id === (document.getElementById("compare-b") as HTMLSelectElement).value)!;
-    app!.innerHTML = paint(a, b);
-    bind();
-  };
   const bind = () => {
+    const refresh = () => {
+      const a = languages.find((lang) => lang.id === (document.getElementById("compare-a") as HTMLSelectElement).value)!;
+      const b = languages.find((lang) => lang.id === (document.getElementById("compare-b") as HTMLSelectElement).value)!;
+      app!.innerHTML = paint(a, b);
+      bind();
+    };
     document.getElementById("compare-a")?.addEventListener("change", refresh);
     document.getElementById("compare-b")?.addEventListener("change", refresh);
   };
@@ -380,25 +458,204 @@ async function renderCompare(): Promise<void> {
 
 function renderProgress(): void {
   const store = loadProgress();
+  const lookups = Math.min(100, store.dictionaryLookups * 10);
+  const quizzes = Math.min(100, store.quizzesPassed * 20);
+  const levels = Math.min(100, Object.keys(store.levels).length * 25);
   app!.innerHTML = `
     ${nav()}
-    <main class="language-page">
+    <main class="page-shell">
+      <p class="page-kicker">Dashboard</p>
       <h1>Progress</h1>
-      <p>Stored in <code>localStorage</code> under this browser. There is no account backend.</p>
-      <ul>
-        <li>Dictionary lookups: ${store.dictionaryLookups}</li>
-        <li>Quizzes passed: ${store.quizzesPassed}</li>
-        <li>Levels tracked: ${Object.keys(store.levels).length}</li>
-      </ul>
-      <h2>Achievements</h2>
-      <ul>
+      <p>Stored in this browser only. There is no account backend.</p>
+      <section class="progress-dash">
+        <article class="stat-card"><span>Dictionary</span><strong>${store.dictionaryLookups}</strong><div class="meter"><span style="width:${lookups}%"></span></div></article>
+        <article class="stat-card"><span>Quizzes</span><strong>${store.quizzesPassed}</strong><div class="meter"><span style="width:${quizzes}%"></span></div></article>
+        <article class="stat-card"><span>Levels tracked</span><strong>${Object.keys(store.levels).length}</strong><div class="meter"><span style="width:${levels}%"></span></div></article>
+      </section>
+      <ul class="achieve-grid">
         ${ACHIEVEMENT_DEFS.map((def) => {
           const on = store.achievements.includes(def.key);
-          return `<li><strong>${escapeHtml(def.title)}</strong> — ${escapeHtml(def.description)} ${on ? "(unlocked)" : "(locked)"}</li>`;
+          return `<li class="${on ? "on" : ""}"><strong>${escapeHtml(def.title)}</strong> — ${escapeHtml(def.description)} ${on ? "(unlocked)" : "(locked)"}</li>`;
         }).join("")}
       </ul>
     </main>
   `;
+}
+
+function renderEditor(preview: boolean): void {
+  const draft = loadDraft();
+  const pack = draftToPack(draft);
+  if (preview) {
+    app!.innerHTML = `
+      ${nav()}
+      <main class="page-shell">
+        <p class="page-kicker">Preview</p>
+        <h1>${escapeHtml(pack.manifest.displayName)}</h1>
+        <p>${escapeHtml(pack.manifest.blurb || "")}</p>
+        <p class="demo-banner">Preview uses your editor draft in this browser. It does not replace shipped packs until you export files into the repo.</p>
+        <article class="discover-card">
+          <span class="page-kicker">${escapeHtml(pack.manifest.eyebrow || "")}</span>
+          <h2>${escapeHtml(pack.manifest.displayName)}</h2>
+          <p>${escapeHtml(pack.manifest.about || "")}</p>
+          <p><strong>${escapeHtml(pack.dictionary.words[0]?.headword || "")}</strong> — ${escapeHtml(pack.dictionary.words[0]?.gloss || "")}</p>
+        </article>
+        <div class="kit-actions">
+          <a class="kit-btn ghost" href="#/editor">Back to editor</a>
+        </div>
+      </main>
+    `;
+    return;
+  }
+  app!.innerHTML = `
+    ${nav()}
+    <main class="page-shell">
+      <p class="page-kicker">Authoring</p>
+      <h1>Language pack editor</h1>
+      <p>Browser-only draft. The editor cannot write into GitHub. Use Export to download JSON, then copy files into <code>public/languages/&lt;id&gt;/</code>.</p>
+      <div class="editor-grid">
+        <form class="editor-form" id="editor-form">
+          <h2>Metadata</h2>
+          <label>Language name <input name="displayName" value="${escapeHtml(draft.displayName)}" /></label>
+          <label>Short name <input name="shortName" value="${escapeHtml(draft.shortName)}" /></label>
+          <label>Folder id <input name="id" value="${escapeHtml(draft.id)}" /></label>
+          <label>Description <textarea name="blurb">${escapeHtml(draft.blurb)}</textarea></label>
+          <label>Region <input name="region" value="${escapeHtml(draft.region)}" /></label>
+          <label>Family <input name="family" value="${escapeHtml(draft.family)}" /></label>
+          <label>Writing system <input name="writingSystem" value="${escapeHtml(draft.writingSystem)}" /></label>
+          <label>About <textarea name="about">${escapeHtml(draft.about)}</textarea></label>
+          <h2>Lesson</h2>
+          <label>Lesson title <input name="levelTitle" value="${escapeHtml(draft.levelTitle)}" /></label>
+          <label>Lesson description <textarea name="lessonDescription">${escapeHtml(draft.lessonDescription)}</textarea></label>
+          <div class="media-block"><strong>Text</strong><label>Prompt <input name="prompt" value="${escapeHtml(draft.prompt)}" /></label></div>
+          <div class="media-block"><strong>Vocabulary</strong>
+            <label>Word <input name="vocabWord" value="${escapeHtml(draft.vocabWord)}" /></label>
+            <label>Meaning <input name="vocabMeaning" value="${escapeHtml(draft.vocabMeaning)}" /></label>
+          </div>
+          <div class="media-block"><strong>Example sentence</strong><label>Example <input name="example" value="${escapeHtml(draft.example)}" /></label></div>
+          <div class="media-block"><strong>Quiz</strong>
+            <label>Question word <input name="quizQuestion" value="${escapeHtml(draft.quizQuestion)}" /></label>
+            <label>Correct answer <input name="quizAnswer" value="${escapeHtml(draft.quizAnswer)}" /></label>
+            <label>Wrong answer <input name="quizWrong" value="${escapeHtml(draft.quizWrong)}" /></label>
+          </div>
+          <div class="media-block"><strong>Cultural / context note</strong><textarea name="cultureNote">${escapeHtml(draft.cultureNote)}</textarea></div>
+          <div class="media-block"><strong>Image / illustration</strong>
+            <input type="file" id="image-file" accept="image/*" />
+            <button type="button" class="kit-btn ghost" id="image-clear">Remove image</button>
+            <img id="image-preview" alt="Selected illustration preview" ${draft.imagePreview ? `src="${draft.imagePreview}"` : "hidden"} />
+            <p>Export lists a relative path such as <code>assets/${escapeHtml(draft.imageName || "cover.jpg")}</code>. The file is not uploaded to a server.</p>
+          </div>
+          <div class="media-block"><strong>Audio reference</strong><input name="audioRef" value="${escapeHtml(draft.audioRef)}" /></div>
+          <h2>Theme</h2>
+          <div class="theme-row">
+            <label>Primary <input type="color" name="primary" value="${draft.theme.primary}" /></label>
+            <label>Accent <input type="color" name="accent" value="${draft.theme.accent}" /></label>
+            <label>Background <input type="color" name="background" value="${draft.theme.background}" /></label>
+            <label>Text <input type="color" name="text" value="${draft.theme.text}" /></label>
+            <label>Surface <input type="color" name="surface" value="${draft.theme.surface}" /></label>
+            <label>Button <input type="color" name="button" value="${draft.theme.button}" /></label>
+          </div>
+          <label>Corner radius <input type="range" name="radius" min="8" max="28" value="${draft.theme.radius}" /></label>
+          <div class="kit-actions">
+            <button type="submit" class="kit-btn">Save draft</button>
+            <a class="kit-btn ghost" href="#/editor/preview">Preview</a>
+            <button type="button" class="kit-btn ghost" id="export-pack">Export JSON</button>
+            <button type="button" class="kit-btn ghost" id="reset-draft">Reset</button>
+          </div>
+        </form>
+        <aside class="editor-preview" id="live-preview"></aside>
+      </div>
+    </main>
+  `;
+  const form = document.getElementById("editor-form") as HTMLFormElement;
+  const live = document.getElementById("live-preview")!;
+  const readForm = (): PackDraft => {
+    const data = new FormData(form);
+    const next = { ...loadDraft() };
+    const str = (key: keyof PackDraft) => String(data.get(key as string) ?? next[key] ?? "");
+    next.displayName = str("displayName");
+    next.shortName = str("shortName");
+    next.id = str("id");
+    next.blurb = str("blurb");
+    next.region = str("region");
+    next.family = str("family");
+    next.writingSystem = str("writingSystem");
+    next.about = str("about");
+    next.levelTitle = str("levelTitle");
+    next.lessonDescription = str("lessonDescription");
+    next.prompt = str("prompt");
+    next.vocabWord = str("vocabWord");
+    next.vocabMeaning = str("vocabMeaning");
+    next.example = str("example");
+    next.quizQuestion = str("quizQuestion");
+    next.quizAnswer = str("quizAnswer");
+    next.quizWrong = str("quizWrong");
+    next.cultureNote = str("cultureNote");
+    next.audioRef = str("audioRef");
+    next.theme = {
+      primary: String(data.get("primary")),
+      accent: String(data.get("accent")),
+      background: String(data.get("background")),
+      text: String(data.get("text")),
+      surface: String(data.get("surface")),
+      button: String(data.get("button")),
+      radius: String(data.get("radius")),
+    };
+    return next;
+  };
+  const paintLive = (draft: PackDraft) => {
+    applyTheme(draft.theme);
+    const pack = draftToPack(draft);
+    live.innerHTML = `<p class="page-kicker">Instant preview</p><h2>${escapeHtml(pack.manifest.displayName)}</h2><p>${escapeHtml(pack.manifest.blurb || "")}</p><button class="kit-btn">${escapeHtml(pack.dictionary.words[0]?.headword || "Word")}</button>`;
+  };
+  paintLive(draft);
+  form.addEventListener("input", () => {
+    const next = readForm();
+    saveDraft(next);
+    paintLive(next);
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveDraft(readForm());
+  });
+  document.getElementById("image-file")?.addEventListener("change", (event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const img = document.getElementById("image-preview") as HTMLImageElement;
+    const current = loadDraft();
+    if (!file) {
+      return;
+    }
+    current.imageName = file.name;
+    const reader = new FileReader();
+    reader.onload = () => {
+      current.imagePreview = String(reader.result || "");
+      saveDraft(current);
+      img.src = current.imagePreview;
+      img.hidden = false;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("image-clear")?.addEventListener("click", () => {
+    const current = loadDraft();
+    current.imageName = "";
+    current.imagePreview = "";
+    saveDraft(current);
+    const img = document.getElementById("image-preview") as HTMLImageElement;
+    img.removeAttribute("src");
+    img.hidden = true;
+  });
+  document.getElementById("export-pack")?.addEventListener("click", () => {
+    const pack = draftToPack(loadDraft());
+    downloadJson("manifest.json", pack.manifest);
+    downloadJson("course.json", pack.course);
+    downloadJson("dictionary.json", pack.dictionary);
+    downloadJson("theme.json", pack.theme);
+    downloadJson("asset-paths.json", { note: "Place selected images/audio at these relative paths. The browser cannot write your repository.", paths: pack.assets });
+  });
+  document.getElementById("reset-draft")?.addEventListener("click", () => {
+    saveDraft(defaultDraft());
+    go("/editor");
+    render();
+  });
 }
 
 function shuffle<T>(items: T[]): T[] {

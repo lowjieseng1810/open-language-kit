@@ -2,6 +2,12 @@
 
 A reusable frontend template for building language-learning websites from JSON language packs.
 
+**Live Demo:** https://lowjieseng1810.github.io/open-language-kit/
+
+## Screenshots
+
+Add product screenshots here when you capture them (`docs/screenshots/`).
+
 It exists so you can ship lessons, a dictionary, quizzes, comparison, and local progress without rebuilding the learning engine. It is for teachers, linguists, and developers who want a starting kit — not a hosted school platform and not a Malaysia-only product.
 
 ## Features
@@ -13,6 +19,18 @@ It exists so you can ship lessons, a dictionary, quizzes, comparison, and local 
 - Practice quizzes generated from dictionary JSON
 - Language comparison
 - Browser-local progress and simple achievements
+- In-browser Language Pack Editor (metadata, lesson, media placeholders, theme, export)
+
+## How to create your own language-learning website
+
+1. Open the live demo **Editor** (`/#/editor`) or run `npm run dev` and go to `#/editor`.
+2. Fill language metadata, a first lesson, vocabulary, quiz, and optional image/audio references.
+3. Use the color pickers to preview a theme (saved in this browser only).
+4. **Preview** shows the draft. **Export JSON** downloads `manifest.json`, `course.json`, `dictionary.json`, `theme.json`, and `asset-paths.json`.
+5. Copy those files into `public/languages/<id>/` and list the pack in `public/languages/index.json`.
+6. Put images/audio at the relative paths listed in `asset-paths.json`. The browser cannot write your Git repository.
+
+The editor does **not** publish to GitHub and does **not** replace the shipped Lumen/Northwind packs until you copy files yourself.
 
 ## Architecture
 
@@ -96,7 +114,7 @@ npm run preview
 public/languages/     # replaceable language packs
 src/vendor/level.js   # extracted lesson engine
 src/styles/           # extracted + new CSS
-src/lib/              # catalog, progress, schema
+src/lib/              # catalog, progress, schema, pack editor
 src/main.ts           # new SPA shell
 ```
 
