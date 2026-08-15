@@ -2,18 +2,13 @@ import "./styles/product-theme.css";
 import "./styles/language.css";
 import "./styles/level.css";
 import "./styles/kit.css";
+import "./styles/editor.css";
 import "./vendor/level.js";
+import { mountEditor, renderPreview } from "./editor-app";
 import { ACHIEVEMENT_DEFS } from "./lib/achievements";
 import { loadCatalog, loadCourse, loadDictionary } from "./lib/catalog";
-import {
-  applyTheme,
-  defaultDraft,
-  downloadJson,
-  draftToPack,
-  loadDraft,
-  saveDraft,
-  type PackDraft,
-} from "./lib/editor";
+import { applyTheme, loadDraft } from "./lib/editor";
+import { hydrateMedia } from "./lib/editor-storage";
 import {
   completedCount,
   completeLevel,
@@ -71,7 +66,11 @@ async function render(): Promise<void> {
   applyTheme(loadDraft().theme);
   const parts = parseRoute();
   if (parts[0] === "editor") {
-    renderEditor(parts[1] === "preview");
+    if (parts[1] === "preview") {
+      renderPreview(app!, nav(), await hydrateMedia(loadDraft()));
+      return;
+    }
+    await mountEditor(app!, nav());
     return;
   }
   if (parts[0] === "language" && parts[1]) {
@@ -117,7 +116,7 @@ function renderHome(): void {
         <div>
           <p class="page-kicker">Reusable learning template</p>
           <h1>Build a language-learning website from data files</h1>
-          <p>Open Language Kit is a frontend framework. Add a JSON language pack to ship lessons, a dictionary, quizzes, comparison, and local progress — without Flask or a database.</p>
+          <p>Open Language Kit is a frontend framework. Add a JSON language pack to ship lessons, a dictionary, quizzes, comparison, and local progress  -  without Flask or a database.</p>
           <p class="demo-banner">Lumen and Northwind are invented DEMO packs, not real languages.</p>
           <div class="kit-actions">
             <a class="kit-btn" href="#/languages">Explore languages</a>
@@ -127,7 +126,7 @@ function renderHome(): void {
         <aside class="kit-home-aside">
           <p class="page-kicker">For authors</p>
           <h2>Create your own site</h2>
-          <p>Use the browser editor to draft metadata, a lesson, media placeholders, and a theme. Export JSON — this page cannot write into your git repo.</p>
+          <p>Use the course builder to add lessons, vocabulary, quizzes, images, and audio in the browser. Export JSON. This page cannot write your git repo.</p>
         </aside>
       </div>
     </main>
@@ -175,7 +174,7 @@ async function renderLanguage(id: string): Promise<void> {
   app!.innerHTML = `
     ${nav()}
     <main class="language-page page-shell">
-      <a class="back-link" href="#/languages">← All languages</a>
+      <a class="back-link" href="#/languages">&larr; All languages</a>
       <section class="language-hero">
         <div class="language-hero-content">
           <span class="language-eyebrow">${escapeHtml(lang.eyebrow || "")}</span>
@@ -184,15 +183,15 @@ async function renderLanguage(id: string): Promise<void> {
           ${lang.demoNote ? `<p class="demo-banner">${escapeHtml(lang.demoNote)}</p>` : ""}
           <div class="language-hero-actions">
             <a class="primary-language-button" href="#/learn/${encodeURIComponent(id)}">
-              ${done > 0 ? "Continue learning" : "Start learning"} →
+              ${done > 0 ? "Continue learning" : "Start learning"} &rarr;
             </a>
             <a class="secondary-language-button" href="#/dictionary/${encodeURIComponent(id)}">Dictionary</a>
           </div>
         </div>
       </section>
       <section class="language-facts">
-        <article class="fact-card"><span class="fact-label">Region</span><strong>${escapeHtml(lang.region || "—")}</strong></article>
-        <article class="fact-card"><span class="fact-label">Family</span><strong>${escapeHtml(lang.family || "—")}</strong></article>
+        <article class="fact-card"><span class="fact-label">Region</span><strong>${escapeHtml(lang.region || " - ")}</strong></article>
+        <article class="fact-card"><span class="fact-label">Family</span><strong>${escapeHtml(lang.family || " - ")}</strong></article>
         <article class="fact-card"><span class="fact-label">Levels complete</span><strong>${done} / ${lang.levels.length}</strong></article>
       </section>
       <p>${escapeHtml(lang.about || "")}</p>
@@ -211,7 +210,7 @@ async function renderLearn(id: string): Promise<void> {
   app!.innerHTML = `
     ${nav()}
     <main class="page-shell">
-      <a class="back-link" href="#/language/${encodeURIComponent(id)}">← ${escapeHtml(lang.displayName)}</a>
+      <a class="back-link" href="#/language/${encodeURIComponent(id)}">&larr; ${escapeHtml(lang.displayName)}</a>
       <p class="page-kicker">Learning path</p>
       <h1>Learn ${escapeHtml(lang.displayName)}</h1>
       <p>Complete each level. Progress is stored in this browser only.</p>
@@ -220,7 +219,7 @@ async function renderLearn(id: string): Promise<void> {
           .map((level) => {
             const row = progress.levels[`${id}:${level.number}`];
             const label = row?.completed ? "Completed" : row?.currentStep ? "In progress" : "Not started";
-            return `<li><a href="#/level/${encodeURIComponent(id)}/${level.number}">Level ${level.number} — ${escapeHtml(level.title)} <small>${label}</small></a></li>`;
+            return `<li><a href="#/level/${encodeURIComponent(id)}/${level.number}">Level ${level.number}  -  ${escapeHtml(level.title)} <small>${label}</small></a></li>`;
           })
           .join("")}
       </ol>
@@ -243,7 +242,7 @@ async function renderLevel(id: string, levelNum: number): Promise<void> {
     ${nav()}
     <main class="level-page lesson-immersive" id="lesson-config">
       <div class="level-topbar">
-        <a class="level-back-link" href="#/learn/${encodeURIComponent(id)}">← Back to ${escapeHtml(lang.displayName)}</a>
+        <a class="level-back-link" href="#/learn/${encodeURIComponent(id)}">&larr; Back to ${escapeHtml(lang.displayName)}</a>
         <div class="level-progress-wrap" aria-label="Level progress">
           <div class="level-progress-track"><div class="level-progress-fill" id="level-progress-fill"></div></div>
           <span class="level-progress-text" id="level-progress-text">0%</span>
@@ -251,7 +250,7 @@ async function renderLevel(id: string, levelNum: number): Promise<void> {
       </div>
       <section class="level-header">
         <span class="level-eyebrow">${escapeHtml(lang.displayName)} course</span>
-        <h1>Level ${levelNum} — ${escapeHtml(level.title || "")}</h1>
+        <h1>Level ${levelNum}  -  ${escapeHtml(level.title || "")}</h1>
         <p>Learn step by step. Progress stays on this device.</p>
       </section>
       <section class="learning-card" aria-live="polite">
@@ -375,7 +374,7 @@ async function renderQuiz(selectedId?: string): Promise<void> {
     document.getElementById("quiz-body")!.innerHTML = `
       <p class="page-kicker">Question ${index + 1} of ${pool.length}</p>
       <div class="quiz-progress" aria-label="Quiz progress"><span style="width:${pct}%"></span></div>
-      <h2>What does “${escapeHtml(item.headword)}” mean?</h2>
+      <h2>What does "${escapeHtml(item.headword)}" mean?</h2>
       <div class="kit-options">${options.map((opt) => `<button type="button" class="quiz-option" data-value="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join("")}</div>
       <p id="quiz-feedback" class="feedback-box"></p>
     `;
@@ -437,8 +436,8 @@ async function renderCompare(): Promise<void> {
         <label>Language B <select id="compare-b">${languages.map((lang) => `<option value="${lang.id}" ${lang.id === b.id ? "selected" : ""}>${escapeHtml(lang.displayName)}</option>`).join("")}</select></label>
       </div>
       <div class="compare-board">
-        <article class="compare-col a"><h2>${escapeHtml(a.displayName)}</h2><p>${escapeHtml(a.region || "—")}</p><p>${escapeHtml(a.family || "—")}</p><p>${escapeHtml(a.writingSystem || "—")}</p><p>${a.levels.length} levels</p></article>
-        <article class="compare-col b"><h2>${escapeHtml(b.displayName)}</h2><p>${escapeHtml(b.region || "—")}</p><p>${escapeHtml(b.family || "—")}</p><p>${escapeHtml(b.writingSystem || "—")}</p><p>${b.levels.length} levels</p></article>
+        <article class="compare-col a"><h2>${escapeHtml(a.displayName)}</h2><p>${escapeHtml(a.region || " - ")}</p><p>${escapeHtml(a.family || " - ")}</p><p>${escapeHtml(a.writingSystem || " - ")}</p><p>${a.levels.length} levels</p></article>
+        <article class="compare-col b"><h2>${escapeHtml(b.displayName)}</h2><p>${escapeHtml(b.region || " - ")}</p><p>${escapeHtml(b.family || " - ")}</p><p>${escapeHtml(b.writingSystem || " - ")}</p><p>${b.levels.length} levels</p></article>
       </div>
     </main>
   `;
@@ -475,189 +474,12 @@ function renderProgress(): void {
       <ul class="achieve-grid">
         ${ACHIEVEMENT_DEFS.map((def) => {
           const on = store.achievements.includes(def.key);
-          return `<li class="${on ? "on" : ""}"><strong>${escapeHtml(def.title)}</strong> — ${escapeHtml(def.description)} ${on ? "(unlocked)" : "(locked)"}</li>`;
+          return `<li class="${on ? "on" : ""}"><strong>${escapeHtml(def.title)}</strong>  -  ${escapeHtml(def.description)} ${on ? "(unlocked)" : "(locked)"}</li>`;
         }).join("")}
       </ul>
     </main>
   `;
 }
-
-function renderEditor(preview: boolean): void {
-  const draft = loadDraft();
-  const pack = draftToPack(draft);
-  if (preview) {
-    app!.innerHTML = `
-      ${nav()}
-      <main class="page-shell">
-        <p class="page-kicker">Preview</p>
-        <h1>${escapeHtml(pack.manifest.displayName)}</h1>
-        <p>${escapeHtml(pack.manifest.blurb || "")}</p>
-        <p class="demo-banner">Preview uses your editor draft in this browser. It does not replace shipped packs until you export files into the repo.</p>
-        <article class="discover-card">
-          <span class="page-kicker">${escapeHtml(pack.manifest.eyebrow || "")}</span>
-          <h2>${escapeHtml(pack.manifest.displayName)}</h2>
-          <p>${escapeHtml(pack.manifest.about || "")}</p>
-          <p><strong>${escapeHtml(pack.dictionary.words[0]?.headword || "")}</strong> — ${escapeHtml(pack.dictionary.words[0]?.gloss || "")}</p>
-        </article>
-        <div class="kit-actions">
-          <a class="kit-btn ghost" href="#/editor">Back to editor</a>
-        </div>
-      </main>
-    `;
-    return;
-  }
-  app!.innerHTML = `
-    ${nav()}
-    <main class="page-shell">
-      <p class="page-kicker">Authoring</p>
-      <h1>Language pack editor</h1>
-      <p>Browser-only draft. The editor cannot write into GitHub. Use Export to download JSON, then copy files into <code>public/languages/&lt;id&gt;/</code>.</p>
-      <div class="editor-grid">
-        <form class="editor-form" id="editor-form">
-          <h2>Metadata</h2>
-          <label>Language name <input name="displayName" value="${escapeHtml(draft.displayName)}" /></label>
-          <label>Short name <input name="shortName" value="${escapeHtml(draft.shortName)}" /></label>
-          <label>Folder id <input name="id" value="${escapeHtml(draft.id)}" /></label>
-          <label>Description <textarea name="blurb">${escapeHtml(draft.blurb)}</textarea></label>
-          <label>Region <input name="region" value="${escapeHtml(draft.region)}" /></label>
-          <label>Family <input name="family" value="${escapeHtml(draft.family)}" /></label>
-          <label>Writing system <input name="writingSystem" value="${escapeHtml(draft.writingSystem)}" /></label>
-          <label>About <textarea name="about">${escapeHtml(draft.about)}</textarea></label>
-          <h2>Lesson</h2>
-          <label>Lesson title <input name="levelTitle" value="${escapeHtml(draft.levelTitle)}" /></label>
-          <label>Lesson description <textarea name="lessonDescription">${escapeHtml(draft.lessonDescription)}</textarea></label>
-          <div class="media-block"><strong>Text</strong><label>Prompt <input name="prompt" value="${escapeHtml(draft.prompt)}" /></label></div>
-          <div class="media-block"><strong>Vocabulary</strong>
-            <label>Word <input name="vocabWord" value="${escapeHtml(draft.vocabWord)}" /></label>
-            <label>Meaning <input name="vocabMeaning" value="${escapeHtml(draft.vocabMeaning)}" /></label>
-          </div>
-          <div class="media-block"><strong>Example sentence</strong><label>Example <input name="example" value="${escapeHtml(draft.example)}" /></label></div>
-          <div class="media-block"><strong>Quiz</strong>
-            <label>Question word <input name="quizQuestion" value="${escapeHtml(draft.quizQuestion)}" /></label>
-            <label>Correct answer <input name="quizAnswer" value="${escapeHtml(draft.quizAnswer)}" /></label>
-            <label>Wrong answer <input name="quizWrong" value="${escapeHtml(draft.quizWrong)}" /></label>
-          </div>
-          <div class="media-block"><strong>Cultural / context note</strong><textarea name="cultureNote">${escapeHtml(draft.cultureNote)}</textarea></div>
-          <div class="media-block"><strong>Image / illustration</strong>
-            <input type="file" id="image-file" accept="image/*" />
-            <button type="button" class="kit-btn ghost" id="image-clear">Remove image</button>
-            <img id="image-preview" alt="Selected illustration preview" ${draft.imagePreview ? `src="${draft.imagePreview}"` : "hidden"} />
-            <p>Export lists a relative path such as <code>assets/${escapeHtml(draft.imageName || "cover.jpg")}</code>. The file is not uploaded to a server.</p>
-          </div>
-          <div class="media-block"><strong>Audio reference</strong><input name="audioRef" value="${escapeHtml(draft.audioRef)}" /></div>
-          <h2>Theme</h2>
-          <div class="theme-row">
-            <label>Primary <input type="color" name="primary" value="${draft.theme.primary}" /></label>
-            <label>Accent <input type="color" name="accent" value="${draft.theme.accent}" /></label>
-            <label>Background <input type="color" name="background" value="${draft.theme.background}" /></label>
-            <label>Text <input type="color" name="text" value="${draft.theme.text}" /></label>
-            <label>Surface <input type="color" name="surface" value="${draft.theme.surface}" /></label>
-            <label>Button <input type="color" name="button" value="${draft.theme.button}" /></label>
-          </div>
-          <label>Corner radius <input type="range" name="radius" min="8" max="28" value="${draft.theme.radius}" /></label>
-          <div class="kit-actions">
-            <button type="submit" class="kit-btn">Save draft</button>
-            <a class="kit-btn ghost" href="#/editor/preview">Preview</a>
-            <button type="button" class="kit-btn ghost" id="export-pack">Export JSON</button>
-            <button type="button" class="kit-btn ghost" id="reset-draft">Reset</button>
-          </div>
-        </form>
-        <aside class="editor-preview" id="live-preview"></aside>
-      </div>
-    </main>
-  `;
-  const form = document.getElementById("editor-form") as HTMLFormElement;
-  const live = document.getElementById("live-preview")!;
-  const readForm = (): PackDraft => {
-    const data = new FormData(form);
-    const next = { ...loadDraft() };
-    const str = (key: keyof PackDraft) => String(data.get(key as string) ?? next[key] ?? "");
-    next.displayName = str("displayName");
-    next.shortName = str("shortName");
-    next.id = str("id");
-    next.blurb = str("blurb");
-    next.region = str("region");
-    next.family = str("family");
-    next.writingSystem = str("writingSystem");
-    next.about = str("about");
-    next.levelTitle = str("levelTitle");
-    next.lessonDescription = str("lessonDescription");
-    next.prompt = str("prompt");
-    next.vocabWord = str("vocabWord");
-    next.vocabMeaning = str("vocabMeaning");
-    next.example = str("example");
-    next.quizQuestion = str("quizQuestion");
-    next.quizAnswer = str("quizAnswer");
-    next.quizWrong = str("quizWrong");
-    next.cultureNote = str("cultureNote");
-    next.audioRef = str("audioRef");
-    next.theme = {
-      primary: String(data.get("primary")),
-      accent: String(data.get("accent")),
-      background: String(data.get("background")),
-      text: String(data.get("text")),
-      surface: String(data.get("surface")),
-      button: String(data.get("button")),
-      radius: String(data.get("radius")),
-    };
-    return next;
-  };
-  const paintLive = (draft: PackDraft) => {
-    applyTheme(draft.theme);
-    const pack = draftToPack(draft);
-    live.innerHTML = `<p class="page-kicker">Instant preview</p><h2>${escapeHtml(pack.manifest.displayName)}</h2><p>${escapeHtml(pack.manifest.blurb || "")}</p><button class="kit-btn">${escapeHtml(pack.dictionary.words[0]?.headword || "Word")}</button>`;
-  };
-  paintLive(draft);
-  form.addEventListener("input", () => {
-    const next = readForm();
-    saveDraft(next);
-    paintLive(next);
-  });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    saveDraft(readForm());
-  });
-  document.getElementById("image-file")?.addEventListener("change", (event) => {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    const img = document.getElementById("image-preview") as HTMLImageElement;
-    const current = loadDraft();
-    if (!file) {
-      return;
-    }
-    current.imageName = file.name;
-    const reader = new FileReader();
-    reader.onload = () => {
-      current.imagePreview = String(reader.result || "");
-      saveDraft(current);
-      img.src = current.imagePreview;
-      img.hidden = false;
-    };
-    reader.readAsDataURL(file);
-  });
-  document.getElementById("image-clear")?.addEventListener("click", () => {
-    const current = loadDraft();
-    current.imageName = "";
-    current.imagePreview = "";
-    saveDraft(current);
-    const img = document.getElementById("image-preview") as HTMLImageElement;
-    img.removeAttribute("src");
-    img.hidden = true;
-  });
-  document.getElementById("export-pack")?.addEventListener("click", () => {
-    const pack = draftToPack(loadDraft());
-    downloadJson("manifest.json", pack.manifest);
-    downloadJson("course.json", pack.course);
-    downloadJson("dictionary.json", pack.dictionary);
-    downloadJson("theme.json", pack.theme);
-    downloadJson("asset-paths.json", { note: "Place selected images/audio at these relative paths. The browser cannot write your repository.", paths: pack.assets });
-  });
-  document.getElementById("reset-draft")?.addEventListener("click", () => {
-    saveDraft(defaultDraft());
-    go("/editor");
-    render();
-  });
-}
-
 function shuffle<T>(items: T[]): T[] {
   return [...items].sort(() => Math.random() - 0.5);
 }

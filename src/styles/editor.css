@@ -1,0 +1,143 @@
+.builder-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--olk-gap, 12px);
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--olk-border, var(--border));
+  background: color-mix(in srgb, var(--olk-surface) 92%, black);
+  position: sticky;
+  top: 58px;
+  z-index: 15;
+}
+
+.unsaved {
+  margin-left: 8px;
+  color: var(--olk-accent);
+  font-size: 0.78rem;
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr) minmax(220px, 280px);
+  min-height: calc(100dvh - 130px);
+}
+
+.builder-tree, .builder-inspect {
+  padding: 16px;
+  background: color-mix(in srgb, var(--olk-surface) 70%, #000);
+  border-right: 1px solid var(--olk-border, var(--border));
+  overflow: auto;
+}
+
+.builder-inspect {
+  border-right: 0;
+  border-left: 1px solid var(--olk-border, var(--border));
+}
+
+.builder-tree button, .split-list button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.builder-tree button.is-on, .split-list button.is-on, .thumb.is-on, .audio-list li.is-on {
+  background: color-mix(in srgb, var(--olk-accent) 16%, transparent);
+  color: var(--olk-accent);
+}
+
+.tree-label {
+  margin: 16px 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--olk-muted, var(--muted));
+}
+
+.tiny { font-size: 0.8rem; color: var(--olk-accent); }
+
+.builder-pane {
+  padding: 20px 22px 64px;
+  overflow: auto;
+}
+
+.builder-pane h1 { font-size: calc(1.6rem * var(--olk-scale, 1)); }
+.crumb { color: var(--olk-muted, var(--muted)); font-size: 0.85rem; }
+
+.block-card, .media-detail, .preview-lesson, .preview-quiz {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--olk-border, var(--border));
+  border-radius: var(--olk-radius);
+  background: color-mix(in srgb, var(--olk-surface) 88%, black);
+}
+
+.block-card header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.block-card header span, .thumb-tools { display: flex; gap: 6px; }
+
+.dropzone {
+  border: 1px dashed var(--olk-accent);
+  border-radius: var(--olk-radius);
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--olk-muted, var(--muted));
+  margin: 12px 0;
+}
+
+.thumbs { display: flex; flex-wrap: wrap; gap: 10px; align-items: start; }
+.thumb {
+  width: 92px;
+  padding: 0;
+  border: 1px solid var(--olk-border, var(--border));
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+.thumb img, .large-preview, .preview-lesson img { max-width: 100%; display: block; }
+.large-preview { max-height: 240px; border-radius: 12px; margin-bottom: 10px; }
+
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.color-field span { display: flex; gap: 8px; }
+.color-field input[type="color"] { width: 44px; height: 36px; padding: 0; border: 0; background: transparent; }
+.warn { color: #f0b4b4; }
+.status { color: var(--olk-accent); }
+
+.split-list { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+.split-list ul { list-style: none; padding: 0; margin: 0; }
+.split-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; }
+.option-row, .pair, .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.audio-list { list-style: none; padding: 0; }
+.audio-list li { margin: 10px 0; }
+
+.preview-shell .preview-level { margin-top: 28px; }
+.culture { padding: 12px; border-left: 3px solid var(--olk-accent); }
+
+.builder-pane label, .editor-form label {
+  display: block;
+  font-size: 0.78rem;
+  margin: 10px 0 4px;
+  color: var(--olk-accent);
+}
+
+.builder-pane input, .builder-pane textarea, .builder-pane select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--olk-border, var(--border));
+  background: rgba(0,0,0,0.25);
+  color: inherit;
+}
+
+@media (max-width: 1100px) {
+  .builder, .split-list, .theme-grid { grid-template-columns: 1fr; }
+  .builder-tree, .builder-inspect { border: 0; max-height: none; }
+  .builder-toolbar { top: 0; }
+}
